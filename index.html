@@ -71,6 +71,17 @@ header.bar{
 .kpi.feat .num{color:var(--mindaro)}
 .kpi.feat .sub{color:var(--cream-70)}
 
+/* ── segment toggle (principal / secundario) ── */
+.seg-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px}
+.seg-toggle{display:inline-flex;border:1px solid var(--ink-15);border-radius:6px;overflow:hidden;flex-shrink:0}
+.seg-toggle button{background:transparent;color:var(--ink-70);border:none;padding:10px 18px;font-family:var(--font);font-size:13.5px;font-weight:500;cursor:pointer}
+.seg-toggle button.active{background:var(--ink);color:var(--cream)}
+.seg-toggle button:not(.active):hover{background:var(--cream)}
+.seg-note{font-size:12.5px;color:var(--ink-55);max-width:46ch}
+.seg-note b{color:var(--ink)}
+.seg-badge{display:inline-block;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:100px;border:1px solid var(--ink-25);color:var(--ink-70);margin-bottom:12px}
+#kpiWrap .seg-badge{margin:24px 0 12px}
+
 /* ── cards / charts ── */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .card{border:1px solid var(--ink-15);border-radius:8px;padding:22px 24px;background:#fff}
@@ -343,10 +354,17 @@ const fmtInt=n=>n==null?'—':Math.round(n).toLocaleString('es-MX');
 const fmtPct=n=>n==null?'—':n.toFixed(2)+'%';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
-function groupAvg(keyFn){
+/* Principal y Secundario son anuncios DISTINTOS: siempre separados, nunca comparados entre sí. */
+const segOf = d => norm(d.spot).startsWith('sec') ? 'Secundario' : 'Principal';
+const SEGS=['Principal','Secundario'];
+const SEG_PL={Principal:'Principales',Secundario:'Secundarios'};
+let SEG='Principal';          // segmento activo (toggle global)
+let VIEW=[];                  // filas del segmento activo (para la tabla)
+const segRows = seg => DATA.filter(d=>segOf(d)===seg);
+function groupAvg(keyFn, rows=DATA){
   const m=new Map();
-  DATA.forEach(d=>{const k=keyFn(d); if(k==null||k==='')return; if(!m.has(k))m.set(k,[]); m.get(k).push(d);});
-  return [...m.entries()].map(([k,rows])=>({key:k, n:rows.length, ctr:avg(rows.map(r=>r.ctr)), clicks:rows.reduce((s,r)=>s+(r.clicks||0),0), rows}));
+  rows.forEach(d=>{const k=keyFn(d); if(k==null||k==='')return; if(!m.has(k))m.set(k,[]); m.get(k).push(d);});
+  return [...m.entries()].map(([k,rs])=>({key:k, n:rs.length, ctr:avg(rs.map(r=>r.ctr)), clicks:rs.reduce((s,r)=>s+(r.clicks||0),0), rows:rs}));
 }
 
 /* ════════ SVG charts ════════ */
@@ -391,9 +409,9 @@ function lineChart(pts,{w=560,h=240}={}){
 const cardFoot=src=>`<div class="foot"><span class="src">${src}</span><svg class="mark" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"><path fill="#0a2e24" d="M398.21 436.36c-1.63 7.14-8.26 12.24-16 12.24H218.14c-7.74 0-14.37-5.1-16-12.24L174.99 316.62H6.07C14.65 471.29 142.99 594.07 300.07 594.07c157.08 0 285.37-122.78 294-277.45H425.31l-27.05 119.68z"/><path fill="#0a2e24" d="M403.21 212.28H196.83c-5.95 0-10.21 5.46-8.58 10.98l53.09 177.79c1.63 5.52 6.9 9.35 12.89 9.35h92.15c6 0 11.26-3.84 12.89-9.35l52.57-177.79c1.63-5.46-2.68-10.93-8.57-10.93z"/><ellipse fill="#0a2e24" cx="300.02" cy="175.5" rx="124.08" ry="9.61"/></svg></div>`;
 
 /* ════════ analytics ════════ */
-function weeklyTrend(){
+function weeklyTrend(rows=DATA){
   const m=new Map();
-  DATA.filter(d=>d.date).forEach(d=>{const k=mondayKey(d.date); if(!m.has(k))m.set(k,[]); m.get(k).push(d.ctr);});
+  rows.filter(d=>d.date).forEach(d=>{const k=mondayKey(d.date); if(!m.has(k))m.set(k,[]); m.get(k).push(d.ctr);});
   return [...m.entries()].sort((a,b)=>new Date(a[0])-new Date(b[0])).map(([k,v])=>{const dt=new Date(k); return {label:dt.toLocaleDateString('es-MX',{day:'numeric',month:'short'}), v:avg(v)};});
 }
 
@@ -414,89 +432,122 @@ function render(){
     if(!META.error) bn.style.display='none'; else bn.style.display='';
   }
 
-  const ctrs=DATA.map(d=>d.ctr);
-  const totClicks=DATA.reduce((s,d)=>s+(d.clicks||0),0);
-  const companies=new Set(DATA.map(d=>d.company));
-  const industries=groupAvg(d=>d.industry);
-  const best=DATA.reduce((b,d)=>d.ctr>b.ctr?d:b,DATA[0]);
-  const dates=DATA.filter(d=>d.date).map(d=>d.date).sort((a,b)=>a-b);
-  const rangeStr=dates.length?`${dates[0].toLocaleDateString('es-MX',{month:'short',year:'2-digit'})}–${dates[dates.length-1].toLocaleDateString('es-MX',{month:'short',year:'2-digit'})}`:'';
-
   document.getElementById('footSrc').textContent=`FUENTE · ESPRESSO CONTENT METRICS · ${DATA.length} EDICIONES`;
 
-  // KPIs
-  const kpis=`<div class="kpis">
-    <div class="kpi"><div class="eye">Ediciones con ad</div><div class="num">${fmtInt(DATA.length)}</div><div class="sub">${esc(rangeStr)}</div></div>
-    <div class="kpi"><div class="eye">CTR promedio</div><div class="num">${avg(ctrs).toFixed(2)}<small>%</small></div><div class="sub">de ${fmtInt(companies.size)} marcas</div></div>
-    <div class="kpi"><div class="eye">Clicks totales</div><div class="num">${fmtInt(totClicks)}</div><div class="sub">en todos los ads</div></div>
-    <div class="kpi"><div class="eye">Marcas únicas</div><div class="num">${fmtInt(companies.size)}</div><div class="sub">${fmtInt(industries.length)} industrias</div></div>
-    <div class="kpi"><div class="eye">CTR mediano</div><div class="num">${median(ctrs).toFixed(2)}<small>%</small></div><div class="sub">la mitad supera esto</div></div>
-    <div class="kpi feat"><div class="eye">Mejor CTR</div><div class="num">${best.ctr.toFixed(2)}<small style="color:var(--cream-70)">%</small></div><div class="sub">${esc(best.company)} · ${esc(best.link||best.dateRaw)}</div></div>
+  const nP=segRows('Principal').length, nS=segRows('Secundario').length;
+  const toggle=`<div class="seg-wrap">
+    <div class="seg-toggle" id="segToggle">
+      <button data-seg="Principal" class="${SEG==='Principal'?'active':''}">Ads principales (${nP})</button>
+      <button data-seg="Secundario" class="${SEG==='Secundario'?'active':''}">Ads secundarios (${nS})</button>
+    </div>
+    <div class="seg-note">Los ads <b>principales</b> y <b>secundarios</b> se reportan por separado — son anuncios distintos y nunca se comparan entre sí.</div>
   </div>`;
 
-  // chat
   const chat=`<div class="chat">
     <div class="chat-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--castleton)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><div class="t-overline">Pregúntale a los datos</div><h3>Q&A de patrocinadores</h3></div></div>
-    <div class="chat-body" id="chatBody"><div class="msg a">Hola 👋 Pregúntame lo que quieras sobre tus ads. Por ejemplo: <i>¿qué industria tiene mejor CTR?</i>, <i>top 10 ads</i>, o <i>¿cómo va Hubspot?</i></div></div>
+    <div class="chat-body" id="chatBody"><div class="msg a">Hola 👋 Pregúntame lo que quieras sobre tus ads. Respondo siempre separando <b>principales</b> y <b>secundarios</b> (son anuncios distintos). Por ejemplo: <i>¿qué industria tiene mejor CTR?</i>, <i>top 5 ads</i>, <i>¿cómo van los secundarios?</i> o <i>¿cómo va Hubspot?</i></div></div>
     <div class="suggs" id="suggs"></div>
     <div class="chat-input"><input id="chatInput" placeholder="Escribe tu pregunta…" autocomplete="off"><button class="btn primary" id="chatSend">Preguntar</button></div>
   </div>`;
 
-  // charts
+  app.innerHTML = toggle +
+    `<div id="kpiWrap"></div>` +
+    `<div class="section-label" style="margin-top:36px"><h2>Pregúntale a los datos</h2><div class="ln"></div></div>` + chat +
+    `<div class="section-label"><h2>Gráficas</h2><div class="ln"></div></div><div id="chartWrap"></div>` +
+    `<div id="tableWrap"></div>`;
+
+  document.querySelectorAll('#segToggle button').forEach(b=>b.addEventListener('click',()=>{
+    SEG=b.dataset.seg;
+    document.querySelectorAll('#segToggle button').forEach(x=>x.classList.toggle('active',x.dataset.seg===SEG));
+    renderSeg();
+  }));
+
+  renderSeg();
+  wireChat();
+}
+function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+
+/* renderiza KPIs + gráficas + tabla para el SEGMENTO ACTIVO (principal o secundario) */
+function renderSeg(){
+  const D=segRows(SEG); VIEW=D;
+  const lbl=SEG_PL[SEG], lblLow=lbl.toLowerCase();
+  const badge=`<span class="seg-badge">Ads ${lbl}</span>`;
+  const kpiWrap=document.getElementById('kpiWrap'), chartWrap=document.getElementById('chartWrap'), tableWrap=document.getElementById('tableWrap');
+
+  if(!D.length){
+    kpiWrap.innerHTML=badge+`<div class="loading">Aún no hay ads ${lblLow} en los datos.</div>`;
+    chartWrap.innerHTML=''; tableWrap.innerHTML=''; return;
+  }
+
+  const ctrs=D.map(d=>d.ctr);
+  const totClicks=D.reduce((s,d)=>s+(d.clicks||0),0);
+  const companies=new Set(D.map(d=>d.company));
+  const industries=groupAvg(d=>d.industry, D);
+  const best=D.reduce((b,d)=>d.ctr>b.ctr?d:b,D[0]);
+
+  kpiWrap.innerHTML = badge + `<div class="kpis">
+    <div class="kpi"><div class="eye">Ediciones · ${lbl}</div><div class="num">${fmtInt(D.length)}</div><div class="sub">de ${fmtInt(companies.size)} marcas</div></div>
+    <div class="kpi"><div class="eye">CTR promedio</div><div class="num">${avg(ctrs).toFixed(2)}<small>%</small></div><div class="sub">ads ${lblLow}</div></div>
+    <div class="kpi"><div class="eye">Clicks totales</div><div class="num">${fmtInt(totClicks)}</div><div class="sub">ads ${lblLow}</div></div>
+    <div class="kpi"><div class="eye">Marcas únicas</div><div class="num">${fmtInt(companies.size)}</div><div class="sub">${fmtInt(industries.length)} industrias</div></div>
+    <div class="kpi"><div class="eye">CTR mediano</div><div class="num">${median(ctrs).toFixed(2)}<small>%</small></div><div class="sub">la mitad supera esto</div></div>
+    <div class="kpi feat"><div class="eye">Mejor CTR · ${lbl}</div><div class="num">${best.ctr.toFixed(2)}<small style="color:var(--cream-70)">%</small></div><div class="sub">${esc(best.company)} · ${esc(best.link||best.dateRaw)}</div></div>
+  </div>`;
+
   const indByCtr=industries.slice().sort((a,b)=>b.ctr-a.ctr);
   const indByVol=industries.slice().sort((a,b)=>b.n-a.n);
-  const topAds=DATA.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,10);
-  const cos=groupAvg(d=>d.company).filter(c=>c.n>=2).sort((a,b)=>b.ctr-a.ctr).slice(0,10);
-  const spotG=groupAvg(d=>norm(d.spot).startsWith('sec')?'Secundario':'Principal');
-  const trend=weeklyTrend();
+  const indByClicks=industries.slice().sort((a,b)=>b.clicks-a.clicks);
+  const topAds=D.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,10);
+  const cos=groupAvg(d=>d.company, D).filter(c=>c.n>=2).sort((a,b)=>b.ctr-a.ctr).slice(0,10);
+  const trend=weeklyTrend(D);
+  const F=`Ads ${lbl.toUpperCase()}`;
 
-  const charts=`<div class="grid2">
-    <div class="card">
+  chartWrap.innerHTML=`<div class="grid2">
+    <div class="card">${badge}
       <div class="t-overline eye">CTR promedio · por industria</div>
-      <h3>${esc(indByCtr[0].key)} lidera con ${fmtPct(indByCtr[0].ctr)} de CTR</h3>
-      <div class="ctx">Promedio de Ad CTR de cada industria a lo largo de todas las ediciones.</div>
+      <h3>${esc(indByCtr[0].key)} lidera en ads ${lblLow} (${fmtPct(indByCtr[0].ctr)})</h3>
+      <div class="ctx">CTR promedio por industria, solo ads ${lblLow}.</div>
       ${hbar(indByCtr.map(i=>({label:i.key,value:i.ctr})),{rank:false,topN:10})}
-      ${cardFoot('CTR PROM · POR INDUSTRIA')}
+      ${cardFoot(F+' · CTR POR INDUSTRIA')}
     </div>
-    <div class="card">
+    <div class="card">${badge}
       <div class="t-overline eye">Tendencia · CTR semanal</div>
-      <h3>Cómo se mueve el CTR semana a semana</h3>
-      <div class="ctx">CTR promedio por semana. El punto marcado es la mejor semana.</div>
+      <h3>CTR semana a semana · ads ${lblLow}</h3>
+      <div class="ctx">CTR promedio semanal de los ads ${lblLow}. El punto marcado es la mejor semana.</div>
       ${lineChart(trend)}
-      ${cardFoot('CTR PROMEDIO SEMANAL')}
+      ${cardFoot(F+' · CTR SEMANAL')}
     </div>
-    <div class="card">
-      <div class="t-overline eye">Ranking · top 10 ads</div>
-      <h3>Los ads con mayor CTR hasta hoy</h3>
-      <div class="ctx">Cada barra es una edición. ${esc(topAds[0].company)} encabeza con ${fmtPct(topAds[0].ctr)}.</div>
+    <div class="card">${badge}
+      <div class="t-overline eye">Ranking · top ads</div>
+      <h3>Los ads ${lblLow} con mayor CTR</h3>
+      <div class="ctx">${esc(topAds[0].company)} encabeza con ${fmtPct(topAds[0].ctr)}.</div>
       ${hbar(topAds.map(a=>({label:a.company+' · '+(a.link||a.dateRaw),value:a.ctr})),{rank:true})}
-      ${cardFoot('TOP 10 ADS · POR CTR')}
+      ${cardFoot(F+' · TOP ADS POR CTR')}
     </div>
-    <div class="card">
+    <div class="card">${badge}
       <div class="t-overline eye">Ranking · marcas (2+ ads)</div>
-      <h3>${cos.length?esc(cos[0].key)+' es la marca más efectiva':'Marcas por CTR promedio'}</h3>
-      <div class="ctx">CTR promedio por marca, solo marcas con 2 o más apariciones.</div>
-      ${cos.length?hbar(cos.map(c=>({label:c.key+' ('+c.n+')',value:c.ctr})),{rank:true}):'<div style="padding:20px;color:var(--ink-55);font-size:13px">Aún no hay marcas con 2+ ads.</div>'}
-      ${cardFoot('CTR PROM · POR MARCA')}
+      <h3>${cos.length?esc(cos[0].key)+' es la marca más efectiva':'Marcas por CTR'}</h3>
+      <div class="ctx">CTR promedio por marca en ads ${lblLow}, con 2 o más apariciones.</div>
+      ${cos.length?hbar(cos.map(c=>({label:c.key+' ('+c.n+')',value:c.ctr})),{rank:true}):`<div style="padding:20px;color:var(--ink-55);font-size:13px">Aún no hay marcas con 2+ ads ${lblLow}.</div>`}
+      ${cardFoot(F+' · CTR POR MARCA')}
     </div>
-    <div class="card">
-      <div class="t-overline eye">Posición · principal vs secundario</div>
-      <h3>${spotComment(spotG)}</h3>
-      <div class="ctx">CTR promedio según dónde aparece el ad en el newsletter.</div>
-      ${hbar(spotG.sort((a,b)=>b.ctr-a.ctr).map(s=>({label:s.key+' ('+s.n+')',value:s.ctr})),{rank:false})}
-      ${cardFoot('CTR PROM · POR POSICIÓN')}
-    </div>
-    <div class="card">
+    <div class="card">${badge}
       <div class="t-overline eye">Volumen · ads por industria</div>
       <h3>${esc(indByVol[0].key)} es la industria más frecuente</h3>
-      <div class="ctx">Cuántas veces ha aparecido cada industria.</div>
+      <div class="ctx">Número de ads ${lblLow} por industria.</div>
       ${hbar(indByVol.map(i=>({label:i.key,value:i.n})),{valFmt:fmtInt,topN:10})}
-      ${cardFoot('NÚMERO DE ADS · POR INDUSTRIA')}
+      ${cardFoot(F+' · ADS POR INDUSTRIA')}
+    </div>
+    <div class="card">${badge}
+      <div class="t-overline eye">Clicks · por industria</div>
+      <h3>${esc(indByClicks[0].key)} genera más clicks</h3>
+      <div class="ctx">Clicks totales por industria en ads ${lblLow}.</div>
+      ${hbar(indByClicks.map(i=>({label:i.key,value:i.clicks})),{valFmt:fmtInt,topN:10})}
+      ${cardFoot(F+' · CLICKS POR INDUSTRIA')}
     </div>
   </div>`;
 
-  // table
-  const table=`<div class="section-label"><h2>Todas las ediciones</h2><div class="ln"></div></div>
+  tableWrap.innerHTML=`<div class="section-label"><h2>Ediciones · ads ${lblLow}</h2><div class="ln"></div></div>
     <div class="table-tools">
       <input id="tblFilter" placeholder="Filtrar por marca, industria, edición…">
       <span class="t-mono" id="tblCount" style="color:var(--ink-55)"></span>
@@ -509,13 +560,8 @@ function render(){
       </tr></thead><tbody id="tblBody"></tbody>
     </table></div>`;
 
-  app.innerHTML = kpis + `<div class="section-label" style="margin-top:36px"><h2>Pregúntale a los datos</h2><div class="ln"></div></div>` + chat +
-    `<div class="section-label"><h2>Gráficas</h2><div class="ln"></div></div>` + charts + table;
-
-  wireChat(); wireTable();
+  wireTable();
 }
-function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
-function spotComment(g){ if(g.length<2) return 'CTR por posición en el newsletter'; const s=g.slice().sort((a,b)=>b.ctr-a.ctr); const diff=s[0].ctr-s[1].ctr; return `${s[0].key} rinde ${diff.toFixed(2)} pts más de CTR`; }
 
 /* ════════ table interactions ════════ */
 let tblSort={k:'ctr',dir:-1};
@@ -531,19 +577,26 @@ function wireTable(){
 }
 function drawTable(){
   const q=norm(document.getElementById('tblFilter').value);
-  let rows=DATA.filter(d=>!q||[d.company,d.industry,d.link,d.dateRaw,d.spot].some(v=>norm(v).includes(q)));
+  let rows=VIEW.filter(d=>!q||[d.company,d.industry,d.link,d.dateRaw,d.spot].some(v=>norm(v).includes(q)));
   const {k,dir}=tblSort;
   rows.sort((a,b)=>{let x=a[k],y=b[k]; if(k==='ctr'||k==='clicks'||k==='opens'){x=x||0;y=y||0;return (x-y)*dir;} return String(x).localeCompare(String(y),'es')*dir;});
-  document.getElementById('tblCount').textContent=rows.length+' / '+DATA.length+' ediciones';
+  document.getElementById('tblCount').textContent=rows.length+' / '+VIEW.length+' ediciones';
+  const segAvg=avg(VIEW.map(r=>r.ctr));
   document.getElementById('tblBody').innerHTML=rows.map(d=>`<tr>
     <td>${esc(d.dateRaw)}</td><td><span class="co">${esc(d.company)}</span></td><td>${esc(d.industry)}</td>
     <td><span class="pill ${norm(d.spot).startsWith('sec')?'sec':''}">${esc(d.spot||'—')}</span></td>
     <td class="num">${fmtInt(d.clicks)}</td><td class="num">${fmtInt(d.opens)}</td>
-    <td class="num"><span class="${d.ctr>=avg(DATA.map(r=>r.ctr))?'ctr-strong':''}">${fmtPct(d.ctr)}</span></td>
+    <td class="num"><span class="${d.ctr>=segAvg?'ctr-strong':''}">${fmtPct(d.ctr)}</span></td>
     <td>${esc(d.link||'—')}</td></tr>`).join('');
 }
 
 /* ════════ Q&A engine ════════ */
+/* Regla central: principales y secundarios SIEMPRE separados, etiquetados, y nunca comparados entre sí.
+   Si la pregunta no especifica el tipo, se responde cada tipo en su propio bloque. */
+function reqSeg(q){ if(/secundari|secondary/.test(q)) return 'Secundario'; if(/principal|primary/.test(q)) return 'Principal'; return null; }
+function segsFor(q){ const r=reqSeg(q); return r?[r]:SEGS; }
+const head=(seg,txt)=>`<div style="margin-top:10px"><span class="seg-badge" style="margin:0 0 4px">Ads ${SEG_PL[seg]}</span><br>${txt}</div>`;
+
 function answer(qRaw){
   const q=norm(qRaw);
   const companies=[...new Set(DATA.map(d=>d.company))];
@@ -552,82 +605,118 @@ function answer(qRaw){
   const N=num?Math.min(parseInt(num),25):5;
   const matchCo=companies.filter(c=>q.includes(norm(c))).sort((a,b)=>b.length-a.length)[0];
   const matchInd=inds.filter(c=>norm(c).length>2 && q.includes(norm(c))).sort((a,b)=>b.length-a.length)[0];
-  const all=DATA.map(d=>d.ctr), gAvg=avg(all);
+  const segs=segsFor(q);
 
-  // company report
+  // ── reporte de marca (por tipo de ad, separado) ──
   if(matchCo){
-    const rows=DATA.filter(d=>d.company===matchCo);
-    const cAvg=avg(rows.map(r=>r.ctr)), bestR=rows.reduce((b,r)=>r.ctr>b.ctr?r:b,rows[0]);
-    const clk=rows.reduce((s,r)=>s+(r.clicks||0),0);
-    const ranking=groupAvg(d=>d.company).sort((a,b)=>b.ctr-a.ctr);
-    const rank=ranking.findIndex(c=>c.key===matchCo)+1;
-    const vs=cAvg>=gAvg;
-    return `<b>${esc(matchCo)}</b> ha aparecido <span class="big">${rows.length} ${rows.length===1?'vez':'veces'}</span>
-      CTR promedio: <b>${fmtPct(cAvg)}</b> · ${vs?'<span class="hl">arriba</span>':'abajo'} del promedio general (${fmtPct(gAvg)}).<br>
-      Mejor edición: <b>${fmtPct(bestR.ctr)}</b> en "${esc(bestR.link||bestR.dateRaw)}".<br>
-      Clicks totales: <b>${fmtInt(clk)}</b> · Industria: ${esc(rows[0].industry)} · Puesto #${rank} de ${ranking.length} marcas por CTR.`;
+    let html=`<b>${esc(matchCo)}</b> — desglose por tipo de ad:`;
+    segs.forEach(seg=>{
+      const rows=DATA.filter(d=>d.company===matchCo && segOf(d)===seg);
+      if(!rows.length){ html+=head(seg,`Sin ads ${SEG_PL[seg].toLowerCase()}.`); return; }
+      const a=avg(rows.map(r=>r.ctr)), bestR=rows.reduce((b,r)=>r.ctr>b.ctr?r:b,rows[0]);
+      const clk=rows.reduce((s,r)=>s+(r.clicks||0),0);
+      const ranking=groupAvg(d=>d.company, segRows(seg)).sort((x,y)=>y.ctr-x.ctr);
+      const rank=ranking.findIndex(c=>c.key===matchCo)+1;
+      const sAvg=avg(segRows(seg).map(r=>r.ctr));
+      html+=head(seg,`${rows.length} ${rows.length===1?'ad':'ads'} · CTR prom <b>${fmtPct(a)}</b> (prom. ${SEG_PL[seg].toLowerCase()}: ${fmtPct(sAvg)}) · mejor <b>${fmtPct(bestR.ctr)}</b> en "${esc(bestR.link||bestR.dateRaw)}" · ${fmtInt(clk)} clicks · #${rank} de ${ranking.length} marcas`);
+    });
+    html+=`<div style="margin-top:10px;color:var(--ink-55);font-size:12px">Industria: ${esc(DATA.find(d=>d.company===matchCo).industry)}. Principales y secundarios son anuncios distintos; no se comparan entre sí.</div>`;
+    return html;
   }
-  // industry report
-  if(matchInd && /(industri|categor|sector|como va|que tal|rendimiento|ctr)/.test(q) || (matchInd && !/(top|mejor|peor|ranking)/.test(q))){
-    const g=groupAvg(d=>d.industry);
-    const me=g.find(x=>x.key===matchInd);
-    const sorted=g.sort((a,b)=>b.ctr-a.ctr);
-    const rank=sorted.findIndex(x=>x.key===matchInd)+1;
-    const bestCo=groupAvg(d=>d.industry===matchInd?d.company:null).sort((a,b)=>b.ctr-a.ctr)[0];
-    return `<b>${esc(matchInd)}</b> tiene un CTR promedio de <span class="big">${fmtPct(me.ctr)}</span>
-      ${me.n} ${me.n===1?'ad':'ads'} · puesto <b>#${rank}</b> de ${g.length} industrias.<br>
-      Mejor marca del sector: <b>${esc(bestCo.key)}</b> (${fmtPct(bestCo.ctr)}).`;
+
+  // ── reporte de industria (por tipo de ad) ──
+  if(matchInd && !/(top|ranking|mejores|peores)/.test(q)){
+    let html=`<b>${esc(matchInd)}</b> — por tipo de ad:`;
+    segs.forEach(seg=>{
+      const g=groupAvg(d=>d.industry, segRows(seg));
+      const me=g.find(x=>x.key===matchInd);
+      if(!me){ html+=head(seg,`Sin ads ${SEG_PL[seg].toLowerCase()}.`); return; }
+      const sorted=g.slice().sort((a,b)=>b.ctr-a.ctr);
+      const rank=sorted.findIndex(x=>x.key===matchInd)+1;
+      const bestCo=groupAvg(d=>d.company, segRows(seg).filter(d=>d.industry===matchInd)).sort((a,b)=>b.ctr-a.ctr)[0];
+      html+=head(seg,`CTR prom <b>${fmtPct(me.ctr)}</b> · ${me.n} ${me.n===1?'ad':'ads'} · #${rank} de ${g.length} industrias · mejor marca: <b>${esc(bestCo.key)}</b> (${fmtPct(bestCo.ctr)})`);
+    });
+    return html;
   }
-  // industries ranking
+
+  // ── ranking de industrias por CTR ──
   if(/industri|categor|sector/.test(q)){
-    const g=groupAvg(d=>d.industry).sort((a,b)=>b.ctr-a.ctr);
-    const dir=/peor|baj|menor|menos/.test(q)?'peores':'mejores';
-    const list=(dir==='peores'?g.slice().reverse():g).slice(0,N);
-    return `Industrias por CTR promedio (${dir}):<ol>${list.map(i=>`<li><b>${esc(i.key)}</b> — ${fmtPct(i.ctr)} <span style="color:var(--ink-55)">(${i.n} ads)</span></li>`).join('')}</ol>`;
-  }
-  // companies ranking
-  if(/marca|empresa|compañ|sponsor|patrocinad|anunciante/.test(q) && /(top|mejor|peor|ranking|efectiv)/.test(q)){
-    const g=groupAvg(d=>d.company).filter(c=>c.n>=1).sort((a,b)=>b.ctr-a.ctr);
     const peor=/peor|baj|menor|menos/.test(q);
-    const list=(peor?g.slice().reverse():g).slice(0,N);
-    return `Marcas por CTR promedio (${peor?'peores':'mejores'}):<ol>${list.map(c=>`<li><b>${esc(c.key)}</b> — ${fmtPct(c.ctr)} <span style="color:var(--ink-55)">(${c.n} ads)</span></li>`).join('')}</ol>`;
+    return segs.map(seg=>{
+      let g=groupAvg(d=>d.industry, segRows(seg)).sort((a,b)=>b.ctr-a.ctr);
+      if(!g.length) return head(seg,'Sin datos.');
+      const list=(peor?g.slice().reverse():g).slice(0,N);
+      return head(seg,`Industrias por CTR (${peor?'peores':'mejores'}):<ol>${list.map(i=>`<li><b>${esc(i.key)}</b> — ${fmtPct(i.ctr)} <span style="color:var(--ink-55)">(${i.n} ads)</span></li>`).join('')}</ol>`);
+    }).join('');
   }
-  // primary vs secondary
-  if(/principal|secundar|primary|secondary|posicion|posición|spot/.test(q)){
-    const g=groupAvg(d=>norm(d.spot).startsWith('sec')?'Secundario':'Principal').sort((a,b)=>b.ctr-a.ctr);
-    return `CTR promedio por posición:<ol>${g.map(s=>`<li><b>${esc(s.key)}</b> — ${fmtPct(s.ctr)} <span style="color:var(--ink-55)">(${s.n} ads)</span></li>`).join('')}</ol>${g.length>1?`El espacio <span class="hl">${esc(g[0].key)}</span> rinde mejor.`:''}`;
+
+  // ── ranking de marcas por CTR ──
+  if(/marca|empresa|compañ|sponsor|patrocinad|anunciante/.test(q) && /(top|mejor|peor|ranking|efectiv)/.test(q)){
+    const peor=/peor|baj|menor|menos/.test(q);
+    return segs.map(seg=>{
+      let g=groupAvg(d=>d.company, segRows(seg)).sort((a,b)=>b.ctr-a.ctr);
+      if(!g.length) return head(seg,'Sin datos.');
+      const list=(peor?g.slice().reverse():g).slice(0,N);
+      return head(seg,`Marcas por CTR prom (${peor?'peores':'mejores'}):<ol>${list.map(c=>`<li><b>${esc(c.key)}</b> — ${fmtPct(c.ctr)} <span style="color:var(--ink-55)">(${c.n} ads)</span></li>`).join('')}</ol>`);
+    }).join('');
   }
-  // worst ads
-  if(/peor|baj|menor|menos/.test(q) && /(ad|anuncio|edicion|edición)/.test(q)){
-    const ads=DATA.slice().sort((a,b)=>a.ctr-b.ctr).slice(0,N);
-    return `Los ${N} ads con menor CTR:<ol>${ads.map(a=>`<li><b>${esc(a.company)}</b> — ${fmtPct(a.ctr)} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`;
+
+  // ── peores ads ──
+  if(/peor|baj|menor|menos/.test(q) && /(ad|anuncio|edicion|edición|secundari|principal)/.test(q)){
+    return segs.map(seg=>{
+      const ads=segRows(seg).slice().sort((a,b)=>a.ctr-b.ctr).slice(0,N);
+      if(!ads.length) return head(seg,'Sin ads.');
+      return head(seg,`Ads con menor CTR:<ol>${ads.map(a=>`<li><b>${esc(a.company)}</b> — ${fmtPct(a.ctr)} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`);
+    }).join('');
   }
-  // top ads
+
+  // ── top ads ──
   if(/top|mejor|alto|mayor|highest|mas ctr|más ctr|ad|anuncio/.test(q)){
-    const ads=DATA.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,N);
-    return `Los ${N} ads con mayor CTR:<ol>${ads.map((a,i)=>`<li>${i===0?'<span class="hl">':''}<b>${esc(a.company)}</b> — ${fmtPct(a.ctr)}${i===0?'</span>':''} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`;
+    return segs.map(seg=>{
+      const ads=segRows(seg).slice().sort((a,b)=>b.ctr-a.ctr).slice(0,N);
+      if(!ads.length) return head(seg,'Sin ads.');
+      return head(seg,`Ads con mayor CTR:<ol>${ads.map((a,i)=>`<li>${i===0?'<span class="hl">':''}<b>${esc(a.company)}</b> — ${fmtPct(a.ctr)}${i===0?'</span>':''} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`);
+    }).join('');
   }
-  // counts
+
+  // ── conteos ──
   if(/cuant|cuánt|numero|número|total/.test(q)){
-    if(/click|clic/.test(q)) return `Clicks totales en todos los ads: <span class="big">${fmtInt(DATA.reduce((s,d)=>s+(d.clicks||0),0))}</span>`;
-    if(/marca|empresa|compañ|sponsor/.test(q)) return `Tienes <span class="big">${new Set(DATA.map(d=>d.company)).size}</span> marcas distintas.`;
-    if(/industri|categor/.test(q)) return `Hay <span class="big">${new Set(DATA.map(d=>d.industry)).size}</span> industrias.`;
-    return `En total tienes <span class="big">${DATA.length}</span> ediciones con ad registradas.`;
+    if(/click|clic/.test(q)) return segs.map(seg=>head(seg,`<b>${fmtInt(segRows(seg).reduce((s,d)=>s+(d.clicks||0),0))}</b> clicks`)).join('');
+    if(/marca|empresa|compañ|sponsor/.test(q)) return `Tienes <span class="big">${new Set(DATA.map(d=>d.company)).size}</span> marcas distintas en total.`;
+    if(/industri|categor/.test(q)) return `Hay <span class="big">${new Set(DATA.map(d=>d.industry)).size}</span> industrias en total.`;
+    return `Tienes <span class="big">${segRows('Principal').length}</span> ads principales y <span class="big">${segRows('Secundario').length}</span> secundarios.`;
   }
-  // averages / general
+
+  // ── promedios ──
   if(/promedio|average|media|ctr general|en general/.test(q)){
-    return `CTR promedio general: <span class="big">${fmtPct(gAvg)}</span> CTR mediano: <b>${fmtPct(median(all))}</b> · rango: ${fmtPct(Math.min(...all))}–${fmtPct(Math.max(...all))}.`;
+    return segs.map(seg=>{
+      const a=segRows(seg).map(r=>r.ctr); if(!a.length) return head(seg,'Sin datos.');
+      return head(seg,`CTR promedio <b>${fmtPct(avg(a))}</b> · mediano ${fmtPct(median(a))} · rango ${fmtPct(Math.min(...a))}–${fmtPct(Math.max(...a))}`);
+    }).join('');
   }
   if(/click|clic/.test(q)){
-    return `Clicks totales: <span class="big">${fmtInt(DATA.reduce((s,d)=>s+(d.clicks||0),0))}</span> promedio por ad: <b>${fmtInt(avg(DATA.map(d=>d.clicks||0)))}</b>.`;
+    return segs.map(seg=>{const r=segRows(seg); return head(seg,`<b>${fmtInt(r.reduce((s,d)=>s+(d.clicks||0),0))}</b> clicks totales · ${fmtInt(avg(r.map(d=>d.clicks||0)))} por ad en promedio`);}).join('');
   }
-  // fallback
-  const best=DATA.reduce((b,d)=>d.ctr>b.ctr?d:b,DATA[0]);
-  return `No estoy segura de esa pregunta 🤔 pero aquí un resumen:<br>
-    <b>${DATA.length}</b> ediciones · CTR promedio <b>${fmtPct(gAvg)}</b> · mejor ad: <b>${esc(best.company)}</b> (${fmtPct(best.ctr)}).<br>
-    Prueba con: "top 10 ads", "qué industria tiene mejor CTR", "cómo va Yotepresto" o "principal vs secundario".`;
+
+  // ── resumen por tipo (incluye "principales", "secundarios", "principal vs secundario") ──
+  if(/principal|primary|secundar|secondary|posicion|posición|tipo de ad|resumen/.test(q)){
+    const compara=/vs|versus|compar/.test(q);
+    const useSegs = compara ? SEGS : segs;
+    let html = compara ? `Los <b>principales</b> y <b>secundarios</b> son anuncios distintos y no se comparan entre sí. Aquí cada uno por separado:` : '';
+    html += useSegs.map(seg=>{
+      const r=segRows(seg); if(!r.length) return head(seg,'Sin ads.');
+      const a=r.map(x=>x.ctr), best=r.reduce((b,x)=>x.ctr>b.ctr?x:b,r[0]);
+      return head(seg,`${r.length} ads · CTR prom <b>${fmtPct(avg(a))}</b> · mediano ${fmtPct(median(a))} · mejor <b>${esc(best.company)}</b> (${fmtPct(best.ctr)})`);
+    }).join('');
+    return html;
+  }
+
+  // ── fallback ──
+  return `No estoy segura de esa pregunta 🤔 Aquí un resumen, siempre separando los dos tipos de ad:` +
+    SEGS.map(seg=>{const r=segRows(seg); if(!r.length)return head(seg,'Sin ads.'); const a=r.map(x=>x.ctr),best=r.reduce((b,x)=>x.ctr>b.ctr?x:b,r[0]); return head(seg,`${r.length} ads · CTR prom <b>${fmtPct(avg(a))}</b> · mejor ${esc(best.company)} (${fmtPct(best.ctr)})`);}).join('') +
+    `<div style="margin-top:10px;color:var(--ink-55);font-size:12px">Prueba: "top 5 ads", "qué industria tiene mejor CTR", "cómo va Hubspot" o "cómo van los secundarios".</div>`;
 }
-const SUGG=['¿Qué industria tiene mejor CTR?','Top 10 ads','Mejores marcas','Principal vs secundario','¿Cuál es el CTR promedio?','¿Cómo va Hubspot?'];
+const SUGG=['¿Qué industria tiene mejor CTR?','Top 5 ads','Mejores marcas','¿Cómo van los secundarios?','¿Cuál es el CTR promedio?','¿Cómo va Hubspot?'];
 function wireChat(){
   const body=document.getElementById('chatBody'), input=document.getElementById('chatInput'), send=document.getElementById('chatSend'), suggs=document.getElementById('suggs');
   suggs.innerHTML=SUGG.map(s=>`<span class="sugg">${s}</span>`).join('');
