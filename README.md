@@ -4,7 +4,7 @@ Dashboard de los ads/sponsors del newsletter diario. Lee la pestaña **Ad CTR** 
 Sheet, la guarda en caché **una vez por semana**, y muestra KPIs, gráficas y un Q&A para
 preguntarle a los datos. Todo corre en el navegador — sin servidor, sin costo, sin mantenimiento.
 
-**Link en vivo:** se llena al activar GitHub Pages (Settings → Pages).
+**Link en vivo:** https://sofspresso.github.io/espresso-ad-dashboard/
 
 ## Cómo conectar tu Google Sheet
 
