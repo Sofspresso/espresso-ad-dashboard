@@ -1,0 +1,665 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espresso · Dashboard de Patrocinadores</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' rx='130' fill='%230A2E24'/%3E%3Cpath fill='%23F5F1E8' d='M398.21 436.36c-1.63 7.14-8.26 12.24-16 12.24H218.14c-7.74 0-14.37-5.1-16-12.24L174.99 316.62H6.07C14.65 471.29 142.99 594.07 300.07 594.07c157.08 0 285.37-122.78 294-277.45H425.31z'/%3E%3Cpath fill='%23F5F1E8' d='M403.21 212.28H196.83c-5.95 0-10.21 5.46-8.58 10.98l53.09 177.79c1.63 5.52 6.9 9.35 12.89 9.35h92.15c6 0 11.26-3.84 12.89-9.35l52.57-177.79c1.63-5.46-2.68-10.93-8.57-10.93z'/%3E%3Cellipse fill='%23F5F1E8' cx='300.02' cy='175.5' rx='124.08' ry='9.61'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --ink:#0A2E24; --cream:#F5F1E8; --cream-2:#EDE7D7; --castleton:#0D6451; --darkink:#2A2A28;
+  --mindaro:#DAEB75;
+  --ink-15:rgba(10,46,36,.15); --ink-25:rgba(10,46,36,.25); --ink-35:rgba(10,46,36,.35);
+  --ink-55:rgba(10,46,36,.55); --ink-70:rgba(10,46,36,.70);
+  --cream-55:rgba(245,241,232,.55); --cream-70:rgba(245,241,232,.70);
+  --gain:#0D6451; --loss:#8F3A1F; --neutral-100:#D5D2C7;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font); font-size:15px; line-height:1.55; color:var(--darkink);
+  background:#FFFFFF; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+.t-overline{font-weight:500;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55)}
+.t-mono{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em}
+h1,h2,h3{margin:0;color:var(--ink);letter-spacing:-0.015em;font-weight:700}
+a{color:var(--castleton);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ── layout ── */
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px 64px}
+header.bar{
+  position:sticky;top:0;z-index:50;background:#FFFFFFEE;backdrop-filter:saturate(1.2) blur(6px);
+  border-bottom:1px solid var(--ink-15);
+}
+.bar-inner{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{height:30px;width:auto}
+.brand .ttl{display:flex;flex-direction:column;line-height:1.1}
+.brand .ttl b{font-size:15px;color:var(--ink);letter-spacing:-0.01em}
+.brand .ttl span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55);font-weight:500}
+.bar-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--cream);border:1px solid var(--ink-15);
+  padding:6px 12px;border-radius:100px;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;color:var(--ink-70)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--mindaro);animation:pulse 2s ease-in-out infinite}
+.dot.sample{background:var(--loss);animation:none}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.2)}}
+
+.btn{font-family:var(--font);font-size:13px;font-weight:500;border-radius:4px;cursor:pointer;padding:8px 14px;border:1px solid var(--ink-25);background:transparent;color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--cream)}
+.btn.primary{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.btn.primary:hover{background:#0c3a2d}
+.btn svg{width:15px;height:15px}
+
+.section-label{margin:40px 0 14px;display:flex;align-items:baseline;gap:12px}
+.section-label h2{font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55)}
+.section-label .ln{flex:1;height:1px;background:var(--ink-15)}
+
+/* ── KPI ── */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:24px}
+.kpi{border:1px solid var(--ink-15);border-radius:8px;padding:14px 16px;background:#fff}
+.kpi .eye{font-weight:500;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55)}
+.kpi .num{font-weight:700;font-size:26px;letter-spacing:-0.02em;line-height:1;margin-top:10px;color:var(--ink)}
+.kpi .num small{font-weight:500;font-size:14px;color:var(--ink-55)}
+.kpi .sub{font-size:12px;color:var(--ink-55);margin-top:7px}
+.kpi.feat{background:var(--ink);border:none}
+.kpi.feat .eye{color:var(--cream-55)}
+.kpi.feat .num{color:var(--mindaro)}
+.kpi.feat .sub{color:var(--cream-70)}
+
+/* ── cards / charts ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{border:1px solid var(--ink-15);border-radius:8px;padding:22px 24px;background:#fff}
+.card .eye{margin-bottom:4px}
+.card h3{font-weight:500;font-size:17px;letter-spacing:-0.01em}
+.card .ctx{font-size:12.5px;color:var(--ink-55);margin-top:4px}
+.card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--ink-15)}
+.card .src{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-35)}
+.card .mark{height:14px;width:auto;opacity:.8}
+.chart{width:100%;height:auto;display:block;margin-top:8px}
+
+/* ── chat ── */
+.chat{border:1px solid var(--ink-15);border-radius:8px;background:#fff;overflow:hidden;margin-top:24px}
+.chat-head{display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--ink-15)}
+.chat-head h3{font-size:17px;font-weight:500}
+.chat-head .eye{margin:0}
+.chat-body{padding:18px 22px;max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:11px 15px;border-radius:10px;font-size:14px}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--cream);border-bottom-right-radius:3px}
+.msg.a{align-self:flex-start;background:var(--cream);color:var(--darkink);border-bottom-left-radius:3px}
+.msg.a b{color:var(--ink)}
+.msg.a .big{font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.02em;display:block;margin:2px 0 4px}
+.msg.a ol,.msg.a ul{margin:8px 0 2px;padding-left:18px}
+.msg.a li{margin:3px 0}
+.msg.a .hl{background:var(--mindaro);color:var(--ink);padding:.02em .25em;border-radius:2px;font-weight:600}
+.suggs{display:flex;gap:8px;flex-wrap:wrap;padding:0 22px 16px}
+.sugg{font-size:12px;color:var(--ink-70);background:#fff;border:1px solid var(--ink-15);border-radius:100px;padding:6px 12px;cursor:pointer}
+.sugg:hover{border-color:var(--castleton);color:var(--ink)}
+.chat-input{display:flex;gap:10px;padding:14px 22px;border-top:1px solid var(--ink-15);background:var(--cream)}
+.chat-input input{flex:1;background:#fff;border:1px solid var(--ink-15);border-radius:4px;padding:11px 13px;font-family:var(--font);font-size:14px;color:var(--ink)}
+.chat-input input:focus{outline:none;border-color:var(--castleton);box-shadow:0 0 0 3px rgba(13,100,81,.08)}
+
+/* ── table ── */
+.table-tools{display:flex;gap:12px;align-items:center;margin:14px 0;flex-wrap:wrap}
+.table-tools input{background:#fff;border:1px solid var(--ink-15);border-radius:4px;padding:9px 12px;font-family:var(--font);font-size:13px;min-width:240px}
+.table-tools input:focus{outline:none;border-color:var(--castleton);box-shadow:0 0 0 3px rgba(13,100,81,.08)}
+.tbl-scroll{overflow-x:auto;border:1px solid var(--ink-15);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:680px}
+thead th{font-weight:500;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-55);text-align:left;padding:12px 14px;border-bottom:1px solid var(--ink-15);cursor:pointer;white-space:nowrap;user-select:none}
+thead th.num{text-align:right}
+thead th:hover{color:var(--ink)}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--ink-15)}
+tbody td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--cream)}
+td .co{font-weight:600;color:var(--ink)}
+.pill{display:inline-block;font-size:10.5px;font-weight:500;padding:2px 9px;border-radius:100px;border:1px solid var(--ink-15);color:var(--ink-70)}
+.pill.sec{background:var(--cream-2)}
+.ctr-strong{color:var(--castleton);font-weight:600}
+
+/* ── banner / footer / modal ── */
+.banner{margin-top:20px;background:var(--cream);border:1px solid var(--ink-15);border-left:3px solid var(--mindaro);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--ink-70);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner b{color:var(--ink)}
+footer.page{margin-top:48px;padding-top:20px;border-top:1px solid var(--ink-15);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+footer.page .src{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-35)}
+footer.page svg{height:16px;opacity:.8}
+
+.modal-bg{position:fixed;inset:0;background:rgba(10,46,36,.45);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:10px;max-width:560px;width:100%;padding:28px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:20px;margin-bottom:6px}
+.modal p{font-size:14px;color:var(--ink-70);margin:0 0 14px}
+.modal ol{font-size:13.5px;color:var(--ink-70);padding-left:20px;margin:0 0 16px}
+.modal ol li{margin:6px 0}
+.modal label{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-55);display:block;margin-bottom:6px}
+.modal input{width:100%;background:#fff;border:1px solid var(--ink-25);border-radius:4px;padding:11px 13px;font-family:var(--font-mono);font-size:12.5px;color:var(--ink)}
+.modal input:focus{outline:none;border-color:var(--castleton);box-shadow:0 0 0 3px rgba(13,100,81,.08)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.code{font-family:var(--font-mono);font-size:12px;background:var(--cream-2);padding:1px 5px;border-radius:3px}
+
+.loading{text-align:center;padding:80px 20px;color:var(--ink-55);font-size:14px}
+
+@media(max-width:1080px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:840px){.grid2{grid-template-columns:1fr}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 16px 48px}.bar-inner{padding:12px 16px}}
+</style>
+
+<header class="bar">
+  <div class="bar-inner">
+    <div class="brand">
+      <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"><path fill="#0a2e24" d="M398.21 436.36c-1.63 7.14-8.26 12.24-16 12.24H218.14c-7.74 0-14.37-5.1-16-12.24L174.99 316.62H6.07C14.65 471.29 142.99 594.07 300.07 594.07c157.08 0 285.37-122.78 294-277.45H425.31l-27.05 119.68z"/><path fill="#0a2e24" d="M145.94 188.85c-.32-1.31-.42-2.63-.32-3.94 0-.11 0-.26 0-.37 0-24.38 69.15-32.99 154.45-32.99 85.31 0 154.45 8.61 154.45 32.99 0 .06 0 .06 0 .06.11 1.36 0 2.78-.31 4.2l-21.42 94.72h161.29C585.49 128.85 457.15 6.07 300.07 6.07 142.99 6.07 14.7 128.85 6.07 283.52h161.39l-21.47-94.67z"/><path fill="#0a2e24" d="M403.21 212.28H196.83c-5.95 0-10.21 5.46-8.58 10.98l53.09 177.79c1.63 5.52 6.9 9.35 12.89 9.35h92.15c6 0 11.26-3.84 12.89-9.35l52.57-177.79c1.63-5.46-2.68-10.93-8.57-10.93z"/><ellipse fill="#0a2e24" cx="300.02" cy="175.5" rx="124.08" ry="9.61"/></svg>
+      <div class="ttl"><b>Patrocinadores</b><span>Espresso · Ad CTR</span></div>
+    </div>
+    <div class="bar-actions">
+      <span class="chip" id="statusChip"><span class="dot" id="statusDot"></span><span id="statusTxt">CARGANDO</span></span>
+      <button class="btn" id="refreshBtn" title="Volver a leer el Sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Actualizar</button>
+      <button class="btn primary" id="setupBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Conectar Sheet</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="banner"></div>
+  <div id="app"><div class="loading">Cargando datos…</div></div>
+
+  <footer class="page">
+    <span class="src" id="footSrc">FUENTE · ESPRESSO CONTENT METRICS</span>
+    <svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"><path fill="#0a2e24" d="M398.21 436.36c-1.63 7.14-8.26 12.24-16 12.24H218.14c-7.74 0-14.37-5.1-16-12.24L174.99 316.62H6.07C14.65 471.29 142.99 594.07 300.07 594.07c157.08 0 285.37-122.78 294-277.45H425.31l-27.05 119.68z"/><path fill="#0a2e24" d="M145.94 188.85c-.32-1.31-.42-2.63-.32-3.94 0-.11 0-.26 0-.37 0-24.38 69.15-32.99 154.45-32.99 85.31 0 154.45 8.61 154.45 32.99 0 .06 0 .06 0 .06.11 1.36 0 2.78-.31 4.2l-21.42 94.72h161.29C585.49 128.85 457.15 6.07 300.07 6.07 142.99 6.07 14.7 128.85 6.07 283.52h161.39l-21.47-94.67z"/><path fill="#0a2e24" d="M403.21 212.28H196.83c-5.95 0-10.21 5.46-8.58 10.98l53.09 177.79c1.63 5.52 6.9 9.35 12.89 9.35h92.15c6 0 11.26-3.84 12.89-9.35l52.57-177.79c1.63-5.46-2.68-10.93-8.57-10.93z"/><ellipse fill="#0a2e24" cx="300.02" cy="175.5" rx="124.08" ry="9.61"/></svg>
+  </footer>
+</div>
+
+<!-- Setup modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Conecta tu Google Sheet</h3>
+    <p>El dashboard lee tu hoja <b>una vez por semana</b> y guarda los datos en este navegador hasta la siguiente semana. Para conectarla:</p>
+    <ol>
+      <li>En tu Google Sheet abre la pestaña <b>Ad CTR</b>.</li>
+      <li>Menú <span class="code">Archivo → Compartir → Publicar en la web</span>.</li>
+      <li>En "Vincular": elige la hoja <b>Ad CTR</b> y formato <b>Valores separados por comas (.csv)</b>.</li>
+      <li>Click en <b>Publicar</b> y copia el link que te da.</li>
+      <li>Pégalo aquí abajo y guarda.</li>
+    </ol>
+    <label for="urlInput">Link CSV publicado</label>
+    <input id="urlInput" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv">
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel">Cancelar</button>
+      <button class="btn primary" id="modalSave">Guardar y cargar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════ Espresso · Dashboard de Patrocinadores ════════
+   - Lee un CSV publicado de Google Sheets UNA vez por semana (cache en localStorage).
+   - Si no hay link configurado o falla, usa datos de ejemplo del screenshot.
+   - Gráficas + tabla + Q&A, todo client-side. Cero dependencias externas (salvo fuentes).
+*/
+const LS_URL = 'em_ads_url';
+const LS_CACHE = 'em_ads_cache_v1';
+
+/* ---- datos de ejemplo (del screenshot) — fallback / demo ---- */
+const SAMPLE_CSV = `Date,Company,Unique Clicks,Unique Opens,Ad CTR,Industry,Spot,Newsletter Link,Primary,Secondary
+11/19/2024,Albo,268,39775,0.67%,Fintech,Primary,México lanza presupuesto,0.67%,
+11/20/2024,Cubbo,341,37376,0.91%,E-commerce,Primary,Microsoft tira la casa por la ventana,0.91%,
+11/21/2024,Xepelin,200,39039,0.51%,Fintech,Primary,América Móvil y Bimbo en negro,0.51%,
+11/22/2024,Cloudera,550,42418,1.30%,Cloud,Primary,Doble aguinaldo,1.30%,
+11/25/2024,Fintual,793,38200,2.08%,Fintech,Primary,México sin China,2.08%,
+11/26/2024,Adyen,307,41916,0.73%,Fintech,Primary,Monos GPT,0.73%,
+11/27/2024,Hubspot,294,43216,0.68%,Software,Primary,Aranceles desbocados,0.68%,
+11/28/2024,Xepelin,185,38816,0.48%,Fintech,Primary,IVA a extranjeros,0.48%,
+12/2/2024,Hubspot,390,41853,0.93%,Software,Primary,México enrielado,0.93%,
+12/4/2024,Yotepresto,941,41275,2.28%,Préstamos,Primary,Ley Marcial,2.28%,
+12/4/2024,Seeds,219,41275,0.53%,Hiring,Secondary,Ley Marcial,,0.53%
+12/5/2024,OVH Cloud,206,38861,0.53%,Cloud,Primary,El soldado IA,0.53%,
+12/6/2024,Moonflow,366,42584,0.86%,Cobranza,Primary,Superpoder OMV,0.86%,
+12/9/2024,Yotepresto,608,43589,1.39%,Préstamos,Primary,Plan México,1.39%,
+12/10/2024,Buk,155,39596,0.39%,Software RH,Primary,BYD va por Ford,0.39%,
+12/11/2024,Adyen,352,39435,0.89%,Fintech,Primary,IMSS para repartidores,0.89%,
+12/12/2024,NordVPN,249,38678,0.64%,Ciberseguridad,Primary,Delitos en negocios,0.64%,
+12/16/2024,Buk,323,41812,0.77%,Software RH,Primary,Walmart castigado,0.77%,
+12/17/2024,Verkada,360,41175,0.87%,Seguridad,Primary,Infonavit renovado,0.87%,
+12/18/2024,Polygraf,517,39587,1.31%,IA,Primary,Fusión Nissan,1.31%,
+12/19/2024,OVH Cloud,1047,39857,2.63%,Cloud,Primary,Motorola en cuerda floja,2.63%,
+12/23/2024,Astraed,436,37273,1.17%,IA,Primary,Ganadores y perdedores del 2024,1.17%,
+1/7/2025,Yotepresto,381,36039,1.06%,Préstamos,Secondary,México armará autos eléctricos,,1.06%
+1/9/2025,Monthly,150,42637,0.35%,Fintech,Secondary,Impuestos mágicos,,0.35%
+1/13/2025,Buk,787,44116,1.78%,Software RH,Primary,Recesión técnica,1.78%,
+1/14/2025,Devant,374,42198,0.89%,IA,Primary,"México, la próxima China",0.89%,
+1/15/2025,OVH Cloud,128,40096,0.32%,Cloud,Primary,Romance Amazon-México,0.32%,
+1/15/2025,Yotepresto,282,40096,0.70%,Préstamos,Secondary,Romance Amazon-México,,0.70%
+1/16/2025,Hubspot,628,41432,1.52%,Software,Primary,Rompe la torre,1.52%,
+1/16/2025,Hostinger,245,41432,0.59%,Cloud,Secondary,Rompe la torre,,0.59%
+1/20/2025,Buk,653,41821,1.56%,Software RH,Primary,Levántate y anda,1.56%,
+1/21/2025,Devant,265,43356,0.61%,Software,Secondary,Trump ataca,,0.61%
+1/22/2025,Runa,1527,42070,3.63%,Software RH,Primary,T-MEC bajo fuego,3.63%,
+1/23/2025,Hubspot for startups,271,41640,0.65%,Software,Primary,México viejo,0.65%,
+1/24/2025,Webull,545,42264,1.29%,Fintech,Primary,Inflación soñada,1.29%,
+1/27/2025,Hostinger,463,42715,1.08%,Cloud,Primary,IA vs Alzheimer,1.08%,
+1/28/2025,Hubspot,512,40564,1.26%,Software,Primary,Golpe chino,1.26%,
+1/29/2025,Velneo,445,43875,1.01%,Software,Primary,Terror puro,1.01%,
+1/30/2025,Bonnus,545,43452,1.25%,Fintech,Primary,Triunfos y desastres,1.25%,
+1/30/2025,Monthly,490,43452,1.13%,Fintech,Secondary,Triunfos y desastres,,1.13%
+1/31/2025,Webull,560,43924,1.27%,Fintech,Primary,México apagado,1.27%,
+2/4/2025,OVH Cloud,1362,45537,2.99%,Cloud,Primary,Arma negociadora,2.99%,
+2/5/2025,Toku,397,45886,0.87%,Fintech,Primary,Spotify boom,0.87%,
+2/6/2025,Oracle Netsuite,411,46952,0.88%,Cloud,Primary,Alexa renace,0.88%,
+2/7/2025,Hubspot,779,45699,1.70%,Software,Primary,Chip mexicano,1.70%,
+2/7/2025,Webull,312,45699,0.68%,Fintech,Secondary,Chip mexicano,,0.68%`;
+
+/* ════════ CSV parsing ════════ */
+function parseCSV(text){
+  const rows=[]; let row=[], field='', q=false;
+  text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else q=false; }
+      else field+=c;
+    }else{
+      if(c==='"') q=true;
+      else if(c===','){row.push(field);field='';}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+  }
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  return rows.filter(r=>r.length>1 || (r.length===1 && r[0].trim()!==''));
+}
+const norm = s => (s||'').toString().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function numParse(v){ if(v==null) return null; const n=parseFloat(String(v).replace(/[, ]/g,'').replace('%','')); return isNaN(n)?null:n; }
+
+/* map columns by header keywords */
+function buildRows(csvText){
+  const raw=parseCSV(csvText);
+  if(!raw.length) return [];
+  const head=raw[0].map(h=>norm(h));
+  const find=(...keys)=>head.findIndex(h=>keys.some(k=>h.includes(k)));
+  const iDate=find('date','fecha'), iCo=find('company','empresa','marca','sponsor'),
+        iClk=find('click','clic'), iOpen=find('open','apert'),
+        iCtr=head.findIndex(h=>h.includes('ctr')), iInd=find('industry','industria','categor'),
+        iSpot=find('spot','posicion','ubicac'), iLink=find('link','newsletter','titular','titulo','edicion'),
+        iPri=head.findIndex(h=>h==='primary'||h==='primario'||h==='principal'),
+        iSec=head.findIndex(h=>h==='secondary'||h==='secundario');
+  const out=[];
+  for(let r=1;r<raw.length;r++){
+    const c=raw[r]; if(!c) continue;
+    const company=(c[iCo]||'').trim();
+    if(!company) continue;
+    let ctr=iCtr>=0?numParse(c[iCtr]):null;
+    if(ctr==null && iPri>=0) ctr=numParse(c[iPri]);
+    if(ctr==null && iSec>=0) ctr=numParse(c[iSec]);
+    const dRaw=(c[iDate]||'').trim();
+    let date=null;
+    if(dRaw){ const p=dRaw.split(/[\/\-]/); if(p.length===3){ let[a,b,y]=p.map(x=>parseInt(x,10)); if(y<100)y+=2000; date=new Date(y,a-1,b); if(isNaN(date)) date=new Date(dRaw); } else { const d=new Date(dRaw); date=isNaN(d)?null:d; } }
+    out.push({
+      date, dateRaw:dRaw, company,
+      clicks:iClk>=0?numParse(c[iClk]):null,
+      opens:iOpen>=0?numParse(c[iOpen]):null,
+      ctr,
+      industry:(iInd>=0?c[iInd]:'')?.trim()||'—',
+      spot:(iSpot>=0?c[iSpot]:'')?.trim()||'',
+      link:(iLink>=0?c[iLink]:'')?.trim()||''
+    });
+  }
+  return out.filter(r=>r.ctr!=null);
+}
+
+/* ════════ cache / weekly refresh ════════ */
+function mondayKey(d=new Date()){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(); }
+function readCache(){ try{return JSON.parse(localStorage.getItem(LS_CACHE));}catch(e){return null;} }
+function writeCache(o){ try{localStorage.setItem(LS_CACHE,JSON.stringify(o));}catch(e){} }
+
+let DATA=[], META={source:'sample', fetchedAt:null};
+
+async function loadData(force){
+  const url=localStorage.getItem(LS_URL);
+  const wk=mondayKey();
+  if(!url){ DATA=buildRows(SAMPLE_CSV); META={source:'sample'}; return; }
+  const cache=readCache();
+  if(!force && cache && cache.url===url && cache.weekKey===wk && cache.csv){
+    DATA=buildRows(cache.csv); META={source:'cache', fetchedAt:cache.fetchedAt}; return;
+  }
+  try{
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const csv=await res.text();
+    const rows=buildRows(csv);
+    if(!rows.length) throw new Error('Sin filas válidas');
+    DATA=rows; META={source:'live', fetchedAt:Date.now()};
+    writeCache({url, weekKey:wk, csv, fetchedAt:Date.now()});
+  }catch(err){
+    if(cache && cache.csv){ DATA=buildRows(cache.csv); META={source:'cache', fetchedAt:cache.fetchedAt, error:err.message}; }
+    else { DATA=buildRows(SAMPLE_CSV); META={source:'sample', error:err.message}; }
+  }
+}
+
+/* ════════ helpers ════════ */
+const fmtInt=n=>n==null?'—':Math.round(n).toLocaleString('es-MX');
+const fmtPct=n=>n==null?'—':n.toFixed(2)+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+function groupAvg(keyFn){
+  const m=new Map();
+  DATA.forEach(d=>{const k=keyFn(d); if(k==null||k==='')return; if(!m.has(k))m.set(k,[]); m.get(k).push(d);});
+  return [...m.entries()].map(([k,rows])=>({key:k, n:rows.length, ctr:avg(rows.map(r=>r.ctr)), clicks:rows.reduce((s,r)=>s+(r.clicks||0),0), rows}));
+}
+
+/* ════════ SVG charts ════════ */
+function hbar(items,{w=560,unit='%',valFmt=fmtPct,topN=items.length,rank=false}={}){
+  items=items.slice(0,topN);
+  const rowH=34, padT=6, padB=6, gutter=168, barX=gutter+10, maxBar=w-barX-58;
+  const h=padT+padB+items.length*rowH;
+  const max=Math.max(...items.map(i=>i.value),0.0001);
+  let s=`<svg class="chart" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Inter,sans-serif">`;
+  items.forEach((it,i)=>{
+    const y=padT+i*rowH+rowH/2;
+    const bw=Math.max(2,(it.value/max)*maxBar);
+    let fill='var(--ink)', op=1;
+    if(rank){ if(i===0){fill='var(--mindaro)';} else if(i<3){fill='var(--ink)';} else {fill='var(--ink)';op=.4;} }
+    else { fill = it.value===max ? 'var(--mindaro)' : 'var(--ink)'; if(it.value!==max && i>=6) op=.55; }
+    const stroke = (rank&&i===0)||(!rank&&it.value===max) ? ' stroke="var(--ink)" stroke-width="1"' : '';
+    const lbl=esc(it.label).length>26?esc(it.label).slice(0,25)+'…':esc(it.label);
+    s+=`<text x="${gutter}" y="${y+4}" text-anchor="end" font-size="12.5" fill="var(--ink)" font-weight="500">${lbl}</text>`;
+    if(it.sub) s+=`<text x="${gutter}" y="${y+16}" text-anchor="end" font-size="9" fill="var(--ink-55)"></text>`;
+    s+=`<rect x="${barX}" y="${y-9}" width="${bw}" height="18" rx="3" fill="${fill}" opacity="${op}"${stroke}/>`;
+    s+=`<text x="${barX+bw+7}" y="${y+4}" font-size="12" fill="var(--ink-70)" font-weight="600">${valFmt(it.value)}</text>`;
+  });
+  return s+'</svg>';
+}
+function lineChart(pts,{w=560,h=240}={}){
+  if(pts.length<2) return '<div style="padding:30px;color:var(--ink-55);font-size:13px">Aún no hay suficientes ediciones para una tendencia.</div>';
+  const padL=42,padR=18,padT=16,padB=30;
+  const xs=(i)=>padL+(i/(pts.length-1))*(w-padL-padR);
+  const max=Math.max(...pts.map(p=>p.v)), min=Math.min(...pts.map(p=>p.v));
+  const lo=Math.max(0,min-(max-min)*0.15), hi=max+(max-min)*0.15||max+1;
+  const ys=(v)=>padT+(1-(v-lo)/(hi-lo||1))*(h-padT-padB);
+  let s=`<svg class="chart" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Inter,sans-serif">`;
+  for(let g=0;g<=3;g++){const v=lo+(hi-lo)*g/3;const y=ys(v);s+=`<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="var(--ink-15)" stroke-width=".5" stroke-dasharray="2 3"/><text x="${padL-6}" y="${y+3}" text-anchor="end" font-size="9" fill="var(--ink-35)">${v.toFixed(1)}%</text>`;}
+  const d=pts.map((p,i)=>`${i?'L':'M'}${xs(i).toFixed(1)},${ys(p.v).toFixed(1)}`).join(' ');
+  s+=`<path d="${d}" fill="none" stroke="var(--castleton)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const peakI=pts.reduce((b,p,i,a)=>p.v>a[b].v?i:b,0);
+  pts.forEach((p,i)=>{ if(i===0||i===pts.length-1||i===peakI){ const isPk=i===peakI; s+=`<circle cx="${xs(i)}" cy="${ys(p.v)}" r="${isPk?4.5:3.5}" fill="${isPk?'var(--mindaro)':'var(--castleton)'}" stroke="#fff" stroke-width="1.5"/>`; if(isPk) s+=`<text x="${xs(i)}" y="${ys(p.v)-9}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${p.v.toFixed(2)}%</text>`; } });
+  const step=Math.ceil(pts.length/6);
+  pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) s+=`<text x="${xs(i)}" y="${h-10}" text-anchor="middle" font-size="9" fill="var(--ink-55)">${p.label}</text>`; });
+  return s+'</svg>';
+}
+const cardFoot=src=>`<div class="foot"><span class="src">${src}</span><svg class="mark" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg"><path fill="#0a2e24" d="M398.21 436.36c-1.63 7.14-8.26 12.24-16 12.24H218.14c-7.74 0-14.37-5.1-16-12.24L174.99 316.62H6.07C14.65 471.29 142.99 594.07 300.07 594.07c157.08 0 285.37-122.78 294-277.45H425.31l-27.05 119.68z"/><path fill="#0a2e24" d="M403.21 212.28H196.83c-5.95 0-10.21 5.46-8.58 10.98l53.09 177.79c1.63 5.52 6.9 9.35 12.89 9.35h92.15c6 0 11.26-3.84 12.89-9.35l52.57-177.79c1.63-5.46-2.68-10.93-8.57-10.93z"/><ellipse fill="#0a2e24" cx="300.02" cy="175.5" rx="124.08" ry="9.61"/></svg></div>`;
+
+/* ════════ analytics ════════ */
+function weeklyTrend(){
+  const m=new Map();
+  DATA.filter(d=>d.date).forEach(d=>{const k=mondayKey(d.date); if(!m.has(k))m.set(k,[]); m.get(k).push(d.ctr);});
+  return [...m.entries()].sort((a,b)=>new Date(a[0])-new Date(b[0])).map(([k,v])=>{const dt=new Date(k); return {label:dt.toLocaleDateString('es-MX',{day:'numeric',month:'short'}), v:avg(v)};});
+}
+
+/* ════════ render ════════ */
+function render(){
+  const app=document.getElementById('app');
+  if(!DATA.length){app.innerHTML='<div class="loading">No se encontraron datos.</div>';return;}
+
+  // status chip + banner
+  const dot=document.getElementById('statusDot'), txt=document.getElementById('statusTxt'), bn=document.getElementById('banner');
+  const when=META.fetchedAt?new Date(META.fetchedAt).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'';
+  if(META.source==='sample'){
+    dot.className='dot sample'; txt.textContent='DATOS DE EJEMPLO';
+    bn.innerHTML='<div>Estás viendo <b>datos de ejemplo</b>. Conecta tu Google Sheet para ver tus números reales — se actualizan solos cada semana.</div><button class="btn primary" onclick="openModal()">Conectar Sheet</button>';
+  }else{
+    dot.className='dot'; txt.textContent=(META.source==='live'?'ACTUALIZADO':'EN CACHÉ')+(when?' · '+when.toUpperCase():'');
+    bn.innerHTML = META.error ? `<div>⚠ No se pudo releer el Sheet (${esc(META.error)}). Mostrando la última copia guardada.</div>` : '';
+    if(!META.error) bn.style.display='none'; else bn.style.display='';
+  }
+
+  const ctrs=DATA.map(d=>d.ctr);
+  const totClicks=DATA.reduce((s,d)=>s+(d.clicks||0),0);
+  const companies=new Set(DATA.map(d=>d.company));
+  const industries=groupAvg(d=>d.industry);
+  const best=DATA.reduce((b,d)=>d.ctr>b.ctr?d:b,DATA[0]);
+  const dates=DATA.filter(d=>d.date).map(d=>d.date).sort((a,b)=>a-b);
+  const rangeStr=dates.length?`${dates[0].toLocaleDateString('es-MX',{month:'short',year:'2-digit'})}–${dates[dates.length-1].toLocaleDateString('es-MX',{month:'short',year:'2-digit'})}`:'';
+
+  document.getElementById('footSrc').textContent=`FUENTE · ESPRESSO CONTENT METRICS · ${DATA.length} EDICIONES`;
+
+  // KPIs
+  const kpis=`<div class="kpis">
+    <div class="kpi"><div class="eye">Ediciones con ad</div><div class="num">${fmtInt(DATA.length)}</div><div class="sub">${esc(rangeStr)}</div></div>
+    <div class="kpi"><div class="eye">CTR promedio</div><div class="num">${avg(ctrs).toFixed(2)}<small>%</small></div><div class="sub">de ${fmtInt(companies.size)} marcas</div></div>
+    <div class="kpi"><div class="eye">Clicks totales</div><div class="num">${fmtInt(totClicks)}</div><div class="sub">en todos los ads</div></div>
+    <div class="kpi"><div class="eye">Marcas únicas</div><div class="num">${fmtInt(companies.size)}</div><div class="sub">${fmtInt(industries.length)} industrias</div></div>
+    <div class="kpi"><div class="eye">CTR mediano</div><div class="num">${median(ctrs).toFixed(2)}<small>%</small></div><div class="sub">la mitad supera esto</div></div>
+    <div class="kpi feat"><div class="eye">Mejor CTR</div><div class="num">${best.ctr.toFixed(2)}<small style="color:var(--cream-70)">%</small></div><div class="sub">${esc(best.company)} · ${esc(best.link||best.dateRaw)}</div></div>
+  </div>`;
+
+  // chat
+  const chat=`<div class="chat">
+    <div class="chat-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--castleton)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><div class="t-overline">Pregúntale a los datos</div><h3>Q&A de patrocinadores</h3></div></div>
+    <div class="chat-body" id="chatBody"><div class="msg a">Hola 👋 Pregúntame lo que quieras sobre tus ads. Por ejemplo: <i>¿qué industria tiene mejor CTR?</i>, <i>top 10 ads</i>, o <i>¿cómo va Hubspot?</i></div></div>
+    <div class="suggs" id="suggs"></div>
+    <div class="chat-input"><input id="chatInput" placeholder="Escribe tu pregunta…" autocomplete="off"><button class="btn primary" id="chatSend">Preguntar</button></div>
+  </div>`;
+
+  // charts
+  const indByCtr=industries.slice().sort((a,b)=>b.ctr-a.ctr);
+  const indByVol=industries.slice().sort((a,b)=>b.n-a.n);
+  const topAds=DATA.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,10);
+  const cos=groupAvg(d=>d.company).filter(c=>c.n>=2).sort((a,b)=>b.ctr-a.ctr).slice(0,10);
+  const spotG=groupAvg(d=>norm(d.spot).startsWith('sec')?'Secundario':'Principal');
+  const trend=weeklyTrend();
+
+  const charts=`<div class="grid2">
+    <div class="card">
+      <div class="t-overline eye">CTR promedio · por industria</div>
+      <h3>${esc(indByCtr[0].key)} lidera con ${fmtPct(indByCtr[0].ctr)} de CTR</h3>
+      <div class="ctx">Promedio de Ad CTR de cada industria a lo largo de todas las ediciones.</div>
+      ${hbar(indByCtr.map(i=>({label:i.key,value:i.ctr})),{rank:false,topN:10})}
+      ${cardFoot('CTR PROM · POR INDUSTRIA')}
+    </div>
+    <div class="card">
+      <div class="t-overline eye">Tendencia · CTR semanal</div>
+      <h3>Cómo se mueve el CTR semana a semana</h3>
+      <div class="ctx">CTR promedio por semana. El punto marcado es la mejor semana.</div>
+      ${lineChart(trend)}
+      ${cardFoot('CTR PROMEDIO SEMANAL')}
+    </div>
+    <div class="card">
+      <div class="t-overline eye">Ranking · top 10 ads</div>
+      <h3>Los ads con mayor CTR hasta hoy</h3>
+      <div class="ctx">Cada barra es una edición. ${esc(topAds[0].company)} encabeza con ${fmtPct(topAds[0].ctr)}.</div>
+      ${hbar(topAds.map(a=>({label:a.company+' · '+(a.link||a.dateRaw),value:a.ctr})),{rank:true})}
+      ${cardFoot('TOP 10 ADS · POR CTR')}
+    </div>
+    <div class="card">
+      <div class="t-overline eye">Ranking · marcas (2+ ads)</div>
+      <h3>${cos.length?esc(cos[0].key)+' es la marca más efectiva':'Marcas por CTR promedio'}</h3>
+      <div class="ctx">CTR promedio por marca, solo marcas con 2 o más apariciones.</div>
+      ${cos.length?hbar(cos.map(c=>({label:c.key+' ('+c.n+')',value:c.ctr})),{rank:true}):'<div style="padding:20px;color:var(--ink-55);font-size:13px">Aún no hay marcas con 2+ ads.</div>'}
+      ${cardFoot('CTR PROM · POR MARCA')}
+    </div>
+    <div class="card">
+      <div class="t-overline eye">Posición · principal vs secundario</div>
+      <h3>${spotComment(spotG)}</h3>
+      <div class="ctx">CTR promedio según dónde aparece el ad en el newsletter.</div>
+      ${hbar(spotG.sort((a,b)=>b.ctr-a.ctr).map(s=>({label:s.key+' ('+s.n+')',value:s.ctr})),{rank:false})}
+      ${cardFoot('CTR PROM · POR POSICIÓN')}
+    </div>
+    <div class="card">
+      <div class="t-overline eye">Volumen · ads por industria</div>
+      <h3>${esc(indByVol[0].key)} es la industria más frecuente</h3>
+      <div class="ctx">Cuántas veces ha aparecido cada industria.</div>
+      ${hbar(indByVol.map(i=>({label:i.key,value:i.n})),{valFmt:fmtInt,topN:10})}
+      ${cardFoot('NÚMERO DE ADS · POR INDUSTRIA')}
+    </div>
+  </div>`;
+
+  // table
+  const table=`<div class="section-label"><h2>Todas las ediciones</h2><div class="ln"></div></div>
+    <div class="table-tools">
+      <input id="tblFilter" placeholder="Filtrar por marca, industria, edición…">
+      <span class="t-mono" id="tblCount" style="color:var(--ink-55)"></span>
+    </div>
+    <div class="tbl-scroll"><table id="dataTbl">
+      <thead><tr>
+        <th data-k="dateRaw">Fecha</th><th data-k="company">Marca</th><th data-k="industry">Industria</th>
+        <th data-k="spot">Posición</th><th class="num" data-k="clicks">Clicks</th>
+        <th class="num" data-k="opens">Aperturas</th><th class="num" data-k="ctr">CTR ▾</th><th data-k="link">Edición</th>
+      </tr></thead><tbody id="tblBody"></tbody>
+    </table></div>`;
+
+  app.innerHTML = kpis + `<div class="section-label" style="margin-top:36px"><h2>Pregúntale a los datos</h2><div class="ln"></div></div>` + chat +
+    `<div class="section-label"><h2>Gráficas</h2><div class="ln"></div></div>` + charts + table;
+
+  wireChat(); wireTable();
+}
+function median(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function spotComment(g){ if(g.length<2) return 'CTR por posición en el newsletter'; const s=g.slice().sort((a,b)=>b.ctr-a.ctr); const diff=s[0].ctr-s[1].ctr; return `${s[0].key} rinde ${diff.toFixed(2)} pts más de CTR`; }
+
+/* ════════ table interactions ════════ */
+let tblSort={k:'ctr',dir:-1};
+function wireTable(){
+  const f=document.getElementById('tblFilter');
+  f.addEventListener('input',drawTable);
+  document.querySelectorAll('#dataTbl thead th').forEach(th=>th.addEventListener('click',()=>{
+    const k=th.dataset.k; if(tblSort.k===k)tblSort.dir*=-1; else {tblSort={k,dir:(k==='ctr'||k==='clicks'||k==='opens')?-1:1};}
+    document.querySelectorAll('#dataTbl thead th').forEach(t=>t.textContent=t.textContent.replace(/ [▾▴]/,''));
+    th.textContent+=tblSort.dir<0?' ▾':' ▴'; drawTable();
+  }));
+  drawTable();
+}
+function drawTable(){
+  const q=norm(document.getElementById('tblFilter').value);
+  let rows=DATA.filter(d=>!q||[d.company,d.industry,d.link,d.dateRaw,d.spot].some(v=>norm(v).includes(q)));
+  const {k,dir}=tblSort;
+  rows.sort((a,b)=>{let x=a[k],y=b[k]; if(k==='ctr'||k==='clicks'||k==='opens'){x=x||0;y=y||0;return (x-y)*dir;} return String(x).localeCompare(String(y),'es')*dir;});
+  document.getElementById('tblCount').textContent=rows.length+' / '+DATA.length+' ediciones';
+  document.getElementById('tblBody').innerHTML=rows.map(d=>`<tr>
+    <td>${esc(d.dateRaw)}</td><td><span class="co">${esc(d.company)}</span></td><td>${esc(d.industry)}</td>
+    <td><span class="pill ${norm(d.spot).startsWith('sec')?'sec':''}">${esc(d.spot||'—')}</span></td>
+    <td class="num">${fmtInt(d.clicks)}</td><td class="num">${fmtInt(d.opens)}</td>
+    <td class="num"><span class="${d.ctr>=avg(DATA.map(r=>r.ctr))?'ctr-strong':''}">${fmtPct(d.ctr)}</span></td>
+    <td>${esc(d.link||'—')}</td></tr>`).join('');
+}
+
+/* ════════ Q&A engine ════════ */
+function answer(qRaw){
+  const q=norm(qRaw);
+  const companies=[...new Set(DATA.map(d=>d.company))];
+  const inds=[...new Set(DATA.map(d=>d.industry))];
+  const num=(q.match(/\b(\d{1,2})\b/)||[])[1];
+  const N=num?Math.min(parseInt(num),25):5;
+  const matchCo=companies.filter(c=>q.includes(norm(c))).sort((a,b)=>b.length-a.length)[0];
+  const matchInd=inds.filter(c=>norm(c).length>2 && q.includes(norm(c))).sort((a,b)=>b.length-a.length)[0];
+  const all=DATA.map(d=>d.ctr), gAvg=avg(all);
+
+  // company report
+  if(matchCo){
+    const rows=DATA.filter(d=>d.company===matchCo);
+    const cAvg=avg(rows.map(r=>r.ctr)), bestR=rows.reduce((b,r)=>r.ctr>b.ctr?r:b,rows[0]);
+    const clk=rows.reduce((s,r)=>s+(r.clicks||0),0);
+    const ranking=groupAvg(d=>d.company).sort((a,b)=>b.ctr-a.ctr);
+    const rank=ranking.findIndex(c=>c.key===matchCo)+1;
+    const vs=cAvg>=gAvg;
+    return `<b>${esc(matchCo)}</b> ha aparecido <span class="big">${rows.length} ${rows.length===1?'vez':'veces'}</span>
+      CTR promedio: <b>${fmtPct(cAvg)}</b> · ${vs?'<span class="hl">arriba</span>':'abajo'} del promedio general (${fmtPct(gAvg)}).<br>
+      Mejor edición: <b>${fmtPct(bestR.ctr)}</b> en "${esc(bestR.link||bestR.dateRaw)}".<br>
+      Clicks totales: <b>${fmtInt(clk)}</b> · Industria: ${esc(rows[0].industry)} · Puesto #${rank} de ${ranking.length} marcas por CTR.`;
+  }
+  // industry report
+  if(matchInd && /(industri|categor|sector|como va|que tal|rendimiento|ctr)/.test(q) || (matchInd && !/(top|mejor|peor|ranking)/.test(q))){
+    const g=groupAvg(d=>d.industry);
+    const me=g.find(x=>x.key===matchInd);
+    const sorted=g.sort((a,b)=>b.ctr-a.ctr);
+    const rank=sorted.findIndex(x=>x.key===matchInd)+1;
+    const bestCo=groupAvg(d=>d.industry===matchInd?d.company:null).sort((a,b)=>b.ctr-a.ctr)[0];
+    return `<b>${esc(matchInd)}</b> tiene un CTR promedio de <span class="big">${fmtPct(me.ctr)}</span>
+      ${me.n} ${me.n===1?'ad':'ads'} · puesto <b>#${rank}</b> de ${g.length} industrias.<br>
+      Mejor marca del sector: <b>${esc(bestCo.key)}</b> (${fmtPct(bestCo.ctr)}).`;
+  }
+  // industries ranking
+  if(/industri|categor|sector/.test(q)){
+    const g=groupAvg(d=>d.industry).sort((a,b)=>b.ctr-a.ctr);
+    const dir=/peor|baj|menor|menos/.test(q)?'peores':'mejores';
+    const list=(dir==='peores'?g.slice().reverse():g).slice(0,N);
+    return `Industrias por CTR promedio (${dir}):<ol>${list.map(i=>`<li><b>${esc(i.key)}</b> — ${fmtPct(i.ctr)} <span style="color:var(--ink-55)">(${i.n} ads)</span></li>`).join('')}</ol>`;
+  }
+  // companies ranking
+  if(/marca|empresa|compañ|sponsor|patrocinad|anunciante/.test(q) && /(top|mejor|peor|ranking|efectiv)/.test(q)){
+    const g=groupAvg(d=>d.company).filter(c=>c.n>=1).sort((a,b)=>b.ctr-a.ctr);
+    const peor=/peor|baj|menor|menos/.test(q);
+    const list=(peor?g.slice().reverse():g).slice(0,N);
+    return `Marcas por CTR promedio (${peor?'peores':'mejores'}):<ol>${list.map(c=>`<li><b>${esc(c.key)}</b> — ${fmtPct(c.ctr)} <span style="color:var(--ink-55)">(${c.n} ads)</span></li>`).join('')}</ol>`;
+  }
+  // primary vs secondary
+  if(/principal|secundar|primary|secondary|posicion|posición|spot/.test(q)){
+    const g=groupAvg(d=>norm(d.spot).startsWith('sec')?'Secundario':'Principal').sort((a,b)=>b.ctr-a.ctr);
+    return `CTR promedio por posición:<ol>${g.map(s=>`<li><b>${esc(s.key)}</b> — ${fmtPct(s.ctr)} <span style="color:var(--ink-55)">(${s.n} ads)</span></li>`).join('')}</ol>${g.length>1?`El espacio <span class="hl">${esc(g[0].key)}</span> rinde mejor.`:''}`;
+  }
+  // worst ads
+  if(/peor|baj|menor|menos/.test(q) && /(ad|anuncio|edicion|edición)/.test(q)){
+    const ads=DATA.slice().sort((a,b)=>a.ctr-b.ctr).slice(0,N);
+    return `Los ${N} ads con menor CTR:<ol>${ads.map(a=>`<li><b>${esc(a.company)}</b> — ${fmtPct(a.ctr)} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`;
+  }
+  // top ads
+  if(/top|mejor|alto|mayor|highest|mas ctr|más ctr|ad|anuncio/.test(q)){
+    const ads=DATA.slice().sort((a,b)=>b.ctr-a.ctr).slice(0,N);
+    return `Los ${N} ads con mayor CTR:<ol>${ads.map((a,i)=>`<li>${i===0?'<span class="hl">':''}<b>${esc(a.company)}</b> — ${fmtPct(a.ctr)}${i===0?'</span>':''} <span style="color:var(--ink-55)">· ${esc(a.link||a.dateRaw)}</span></li>`).join('')}</ol>`;
+  }
+  // counts
+  if(/cuant|cuánt|numero|número|total/.test(q)){
+    if(/click|clic/.test(q)) return `Clicks totales en todos los ads: <span class="big">${fmtInt(DATA.reduce((s,d)=>s+(d.clicks||0),0))}</span>`;
+    if(/marca|empresa|compañ|sponsor/.test(q)) return `Tienes <span class="big">${new Set(DATA.map(d=>d.company)).size}</span> marcas distintas.`;
+    if(/industri|categor/.test(q)) return `Hay <span class="big">${new Set(DATA.map(d=>d.industry)).size}</span> industrias.`;
+    return `En total tienes <span class="big">${DATA.length}</span> ediciones con ad registradas.`;
+  }
+  // averages / general
+  if(/promedio|average|media|ctr general|en general/.test(q)){
+    return `CTR promedio general: <span class="big">${fmtPct(gAvg)}</span> CTR mediano: <b>${fmtPct(median(all))}</b> · rango: ${fmtPct(Math.min(...all))}–${fmtPct(Math.max(...all))}.`;
+  }
+  if(/click|clic/.test(q)){
+    return `Clicks totales: <span class="big">${fmtInt(DATA.reduce((s,d)=>s+(d.clicks||0),0))}</span> promedio por ad: <b>${fmtInt(avg(DATA.map(d=>d.clicks||0)))}</b>.`;
+  }
+  // fallback
+  const best=DATA.reduce((b,d)=>d.ctr>b.ctr?d:b,DATA[0]);
+  return `No estoy segura de esa pregunta 🤔 pero aquí un resumen:<br>
+    <b>${DATA.length}</b> ediciones · CTR promedio <b>${fmtPct(gAvg)}</b> · mejor ad: <b>${esc(best.company)}</b> (${fmtPct(best.ctr)}).<br>
+    Prueba con: "top 10 ads", "qué industria tiene mejor CTR", "cómo va Yotepresto" o "principal vs secundario".`;
+}
+const SUGG=['¿Qué industria tiene mejor CTR?','Top 10 ads','Mejores marcas','Principal vs secundario','¿Cuál es el CTR promedio?','¿Cómo va Hubspot?'];
+function wireChat(){
+  const body=document.getElementById('chatBody'), input=document.getElementById('chatInput'), send=document.getElementById('chatSend'), suggs=document.getElementById('suggs');
+  suggs.innerHTML=SUGG.map(s=>`<span class="sugg">${s}</span>`).join('');
+  suggs.querySelectorAll('.sugg').forEach(el=>el.addEventListener('click',()=>{input.value=el.textContent;ask();}));
+  function ask(){
+    const q=input.value.trim(); if(!q)return;
+    body.insertAdjacentHTML('beforeend',`<div class="msg u">${esc(q)}</div>`);
+    body.insertAdjacentHTML('beforeend',`<div class="msg a">${answer(q)}</div>`);
+    input.value=''; body.scrollTop=body.scrollHeight;
+  }
+  send.addEventListener('click',ask);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+}
+
+/* ════════ modal / boot ════════ */
+function openModal(){document.getElementById('urlInput').value=localStorage.getItem(LS_URL)||'';document.getElementById('modalBg').classList.add('open');}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+window.openModal=openModal;
+document.getElementById('setupBtn').addEventListener('click',openModal);
+document.getElementById('modalCancel').addEventListener('click',closeModal);
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
+document.getElementById('modalSave').addEventListener('click',async()=>{
+  const u=document.getElementById('urlInput').value.trim();
+  if(u)localStorage.setItem(LS_URL,u); else localStorage.removeItem(LS_URL);
+  localStorage.removeItem(LS_CACHE); closeModal();
+  document.getElementById('app').innerHTML='<div class="loading">Leyendo tu Google Sheet…</div>';
+  await loadData(true); render();
+});
+document.getElementById('refreshBtn').addEventListener('click',async()=>{
+  document.getElementById('statusTxt').textContent='ACTUALIZANDO…';
+  await loadData(true); render();
+});
+
+(async function boot(){ await loadData(false); render(); })();
+</script>
